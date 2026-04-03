@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>James-GPT Avatar — Particle Face System</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Three.js via CDN import map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <!-- ─── Header ─────────────────────────────────────────────── -->
+  <header class="app-header">
+    <div class="logo">
+      <span class="logo-icon">⬡</span>
+      <span class="logo-text">James-GPT</span>
+      <span class="logo-sub">Avatar System v2</span>
+    </div>
+    <nav class="header-nav">
+      <span class="nav-tag" id="status-tag">● Idle</span>
+      <span class="nav-tag" id="fps-tag">60 fps</span>
+    </nav>
+  </header>
+
+  <!-- ─── Main Layout ────────────────────────────────────────── -->
+  <main class="layout">
+
+    <!-- Canvas / Avatar ────────────────────────────────────── -->
+    <section class="avatar-panel">
+      <canvas id="avatar-canvas"></canvas>
+      <div class="canvas-overlay">
+        <span class="overlay-hint">Click to ripple · Drag to rotate · Scroll to zoom</span>
+      </div>
+    </section>
+
+    <!-- Control Panel ──────────────────────────────────────── -->
+    <aside class="control-panel">
+
+      <!-- Expression Controls -->
+      <div class="panel-group">
+        <h3 class="group-title">Expression</h3>
+        <div class="btn-grid">
+          <button class="expr-btn active" data-expr="neutral">Neutral</button>
+          <button class="expr-btn" data-expr="joy">Joy</button>
+          <button class="expr-btn" data-expr="anger">Anger</button>
+          <button class="expr-btn" data-expr="surprise">Surprise</button>
+          <button class="expr-btn" data-expr="sadness">Sadness</button>
+          <button class="expr-btn" data-expr="thinking">Thinking</button>
+          <button class="expr-btn" data-expr="listening">Listening</button>
+          <button class="expr-btn" data-expr="error">Error</button>
+        </div>
+      </div>
+
+      <!-- Viseme Sequencer -->
+      <div class="panel-group">
+        <h3 class="group-title">Viseme / Lip Sync</h3>
+        <div class="btn-grid">
+          <button class="vis-btn" data-vis="sil">sil</button>
+          <button class="vis-btn" data-vis="PP">PP</button>
+          <button class="vis-btn" data-vis="FF">FF</button>
+          <button class="vis-btn" data-vis="TH">TH</button>
+          <button class="vis-btn" data-vis="DD">DD</button>
+          <button class="vis-btn" data-vis="kk">kk</button>
+          <button class="vis-btn" data-vis="CH">CH</button>
+          <button class="vis-btn" data-vis="SS">SS</button>
+          <button class="vis-btn" data-vis="nn">nn</button>
+          <button class="vis-btn" data-vis="RR">RR</button>
+          <button class="vis-btn" data-vis="aa">aa</button>
+          <button class="vis-btn" data-vis="E">E</button>
+          <button class="vis-btn" data-vis="I">I</button>
+          <button class="vis-btn" data-vis="O">O</button>
+          <button class="vis-btn" data-vis="U">U</button>
+        </div>
+        <button class="demo-btn" id="play-sentence">▶ Play Demo Sentence</button>
+        <div class="viseme-display">
+          Current: <span id="current-viseme">sil</span>
+        </div>
+      </div>
+
+      <!-- Audio Simulation -->
+      <div class="panel-group">
+        <h3 class="group-title">Audio Simulation</h3>
+        <label class="slider-label">
+          Mic Energy
+          <input type="range" id="mic-energy" min="0" max="100" value="0" class="slider" />
+          <span class="slider-val" id="mic-val">0.00</span>
+        </label>
+        <label class="slider-label">
+          Remote Energy
+          <input type="range" id="remote-energy" min="0" max="100" value="0" class="slider" />
+          <span class="slider-val" id="remote-val">0.00</span>
+        </label>
+        <label class="slider-label">
+          Mouth Level
+          <input type="range" id="mouth-level" min="0" max="100" value="0" class="slider" />
+          <span class="slider-val" id="mouth-val">0.00</span>
+        </label>
+        <label class="slider-label">
+          Smile Level
+          <input type="range" id="smile-level" min="0" max="100" value="0" class="slider" />
+          <span class="slider-val" id="smile-val">0.00</span>
+        </label>
+      </div>
+
+      <!-- Gaze Control -->
+      <div class="panel-group">
+        <h3 class="group-title">Eye Control</h3>
+        <div class="gaze-pad-wrap">
+          <div class="gaze-label">Gaze Target</div>
+          <div class="gaze-pad" id="gaze-pad">
+            <div class="gaze-crosshair" id="gaze-dot"></div>
+          </div>
+        </div>
+        <label class="slider-label">
+          Blink Rate (s)
+          <input type="range" id="blink-rate" min="10" max="60" value="30" class="slider" />
+          <span class="slider-val" id="blink-val">3.0</span>
+        </label>
+        <button class="demo-btn" id="force-blink">Force Blink</button>
+      </div>
+
+      <!-- Quality -->
+      <div class="panel-group">
+        <h3 class="group-title">Quality</h3>
+        <div class="btn-grid">
+          <button class="qual-btn" data-q="low">Low</button>
+          <button class="qual-btn active" data-q="medium">Medium</button>
+          <button class="qual-btn" data-q="high">High</button>
+        </div>
+      </div>
+
+      <!-- API Log -->
+      <div class="panel-group">
+        <h3 class="group-title">Event Log</h3>
+        <div class="event-log" id="event-log"></div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- ─── API Documentation Panel ───────────────────────────── -->
+  <section class="docs-section">
+    <div class="docs-inner">
+      <h2 class="docs-title">API Reference</h2>
+      <div class="docs-grid">
+
+        <div class="doc-card">
+          <h4>avatar.init(canvas, options)</h4>
+          <pre><code>options: {
+  mini: boolean,       // 46px mode
+  quality: 'low'|'medium'|'high',
+  particleCount: 2400  // override
+}</code></pre>
+          <p>Initialize avatar on a canvas element. Returns the avatar instance.</p>
+        </div>
+
+        <div class="doc-card">
+          <h4>avatar.update(dt, audioData)</h4>
+          <pre><code>audioData: {
+  micEnergy:    0.0–1.0,
+  remoteEnergy: 0.0–1.0,
+  mouthLevel:   0.0–0.24,
+  smileLevel:   0.0–0.05,
+  dt:           16.67  // ms
+}</code></pre>
+          <p>Call every animation frame (~60fps). Drives all real-time reactivity.</p>
+        </div>
+
+        <div class="doc-card">
+          <h4>avatar.onVisemeEvent(event)</h4>
+          <pre><code>event: {
+  viseme:    'aa'|'PP'|'O'|...,
+  startTime: 1234.56,  // ms (performance.now)
+  duration:  120,      // ms
+  intensity: 0.0–1.0   // optional
+}</code></pre>
+          <p>Feed phoneme/viseme events from your TTS pipeline. Timing is frame-accurate using performance.now().</p>
+        </div>
+
+        <div class="doc-card">
+          <h4>avatar.setExpression(expr)</h4>
+          <pre><code>expr: 'neutral' | 'joy' | 'anger'
+     | 'surprise' | 'sadness'
+     | 'thinking' | 'listening'
+     | 'error'</code></pre>
+          <p>Smooth transition between expressions (~300ms blend). Viseme blending is priority-safe — mouth is not overridden during active speech.</p>
+        </div>
+
+        <div class="doc-card">
+          <h4>avatar.setGazeTarget(x, y, z)</h4>
+          <pre><code>// World-space look-at point
+avatar.setGazeTarget(0.5, 0.2, 2.0)
+
+// Or normalized screen space
+avatar.setGazeScreen(nx, ny) // 0–1</code></pre>
+          <p>Eyes track the target with natural lag + micro-saccades. Set null to return to idle wander.</p>
+        </div>
+
+        <div class="doc-card">
+          <h4>Fallback Behavior</h4>
+          <pre><code>// Missing viseme events:
+//  → mouth stays at last known state,
+//    fades to 'sil' after 200ms
+
+// Delayed timing (event in past):
+//  → immediate snap to viseme,
+//    honor remaining duration
+
+// No audio for 2s:
+//  → automatic idle animation</code></pre>
+          <p>Robust handling of network jitter, dropped events, and timing drift.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
